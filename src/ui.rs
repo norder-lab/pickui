@@ -1,18 +1,45 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout};
+use ratatui::layout::{Constraint, Flex, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, HighlightSpacing, List, ListItem, Paragraph};
+use ratatui::widgets::{Block, BorderType, HighlightSpacing, List, ListItem, Paragraph};
 
 use crate::app::{AppState, InputMode};
 
-pub(crate) fn render(frame: &mut Frame, state: &mut AppState) {
-    let outer_block = Block::bordered().title(state.title.as_str());
-    let inner_area = outer_block.inner(frame.area());
-    frame.render_widget(outer_block, frame.area());
+const POPUP_WIDTH_PERCENT: u16 = 70;
+const POPUP_HEIGHT_PERCENT: u16 = 70;
+const POPUP_MIN_WIDTH: u16 = 40;
+const POPUP_MIN_HEIGHT: u16 = 10;
 
-    let [input_area, list_area] =
-        Layout::vertical([Constraint::Length(3), Constraint::Min(1)]).areas(inner_area);
+fn centered_rect(area: Rect) -> Rect {
+    let width = ((u32::from(area.width) * u32::from(POPUP_WIDTH_PERCENT)) / 100) as u16;
+    let height = ((u32::from(area.height) * u32::from(POPUP_HEIGHT_PERCENT)) / 100) as u16;
+    let popup_width = width.max(POPUP_MIN_WIDTH).min(area.width);
+    let popup_height = height.max(POPUP_MIN_HEIGHT).min(area.height);
+
+    let [area] = Layout::horizontal([Constraint::Length(popup_width)])
+        .flex(Flex::Center)
+        .areas(area);
+    let [area] = Layout::vertical([Constraint::Length(popup_height)])
+        .flex(Flex::Center)
+        .areas(area);
+    area
+}
+
+pub(crate) fn render(frame: &mut Frame, state: &mut AppState) {
+    let popup_area = centered_rect(frame.area());
+    let outer_block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(state.title.as_str());
+
+    let inner_area = outer_block.inner(popup_area);
+    frame.render_widget(outer_block, popup_area);
+
+    let [input_area, list_area] = Layout::vertical([
+        Constraint::Length(3),
+        Constraint::Min(1),
+    ])
+    .areas(inner_area);
 
     render_input_bar(frame, state, input_area);
     render_item_list(frame, state, list_area);
@@ -40,7 +67,9 @@ fn render_input_bar(frame: &mut Frame, state: &AppState, area: ratatui::layout::
         InputMode::Command => (" Command ", format!(": {}", state.input_buffer), true),
     };
 
-    let input_block = Block::bordered().title(input_title);
+    let input_block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(input_title);
     let input_inner = input_block.inner(area);
     let text_width = Line::raw(input_text.as_str()).width() as u16;
 
@@ -75,7 +104,9 @@ fn render_item_list(frame: &mut Frame, state: &mut AppState, area: ratatui::layo
     );
 
     let list = List::new(items)
-        .block(Block::bordered().title(list_title))
+        .block(Block::bordered()
+            .border_type(BorderType::Rounded)
+            .title(list_title))
         .highlight_style(Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD))
         .highlight_symbol("> ")
         .highlight_spacing(HighlightSpacing::Always);
@@ -132,8 +163,9 @@ mod tests {
         }
         terminal.draw(|f| render(f, &mut state)).unwrap();
         let pos = terminal.get_cursor_position().unwrap();
-        // Outer border (x=1) + Input block border (x=1) => inner x = 2; "/ 日本語" width = 2 + 6 = 8 => x = 10, y = 2
-        assert_eq!(pos, Position::new(10, 2));
+        // Popup on 60x12 is 42x10 centered at (9, 1).
+        // Outer border (+1) + Input block border (+1) => inner (11, 3); "/ 日本語" width = 8 => (19, 3)
+        assert_eq!(pos, Position::new(19, 3));
         let screen = buffer_to_string(&terminal);
         assert!(screen.contains("/ 日本語"));
 
