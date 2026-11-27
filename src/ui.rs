@@ -56,9 +56,9 @@ fn render_input_bar(frame: &mut Frame, state: &AppState, area: ratatui::layout::
                 )
             } else {
                 let guide = if state.enable_command_mode {
-                    "j/k: move  gg/G: top/bottom  o/O: select  f: filter  :: cmd  q: quit"
+                    "o/O: select  f: filter  :: cmd  q: quit"
                 } else {
-                    "j/k: move  gg/G: top/bottom  o/O: select  f: filter  q: quit"
+                    "o/O: select  f: filter  q: quit"
                 };
                 (" Normal ", guide.to_string(), false)
             }
