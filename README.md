@@ -37,7 +37,7 @@ Git リポジトリから参照する場合は, リポジトリ URL を指定し
 
 ```toml  
 [dependencies]  
-pickui = { git = "[https://github.com/](https://github.com/)<owner>/pickui" }  
+pickui = { git = "https://github.com/norder-lab/pickui.git" }  
 ```  
 
 
